@@ -1,0 +1,234 @@
+@import "tailwindcss" source("./");
+
+:root {
+  --ink: #111e38;
+  --muted: #5d6d84;
+  --blue: #205cf0;
+  --border: #dfe5ef;
+  --columns: minmax(0, 1fr) 15% 16% 16% 70px;
+}
+
+body { background: #f8fafd; color: var(--ink); }
+body:has(dialog[open]) { overflow: hidden; }
+button, select { cursor: pointer; }
+button:disabled { cursor: default; opacity: .4; }
+button, a, label { transition: color .15s, background-color .15s, border-color .15s; }
+:focus-visible { outline: 3px solid #669bff; outline-offset: 3px; }
+.lucide { stroke-width: 1.85; flex-shrink: 0; }
+.wrap { width: min(1160px, 88%); margin-inline: auto; }
+
+header { height: 72px; background: white; border-bottom: 1px solid #e1e8f5; }
+.brand { gap: 7px; margin-left: -3px; font-size: 26px; font-weight: 750; letter-spacing: -1.25px; color: #101e3a; }
+nav { margin-left: 68px; gap: 32px; }
+nav button, .tips { font-size: 15px; font-weight: 500; color: #495971; }
+nav button { display: flex; gap: 8px; align-items: center; padding: 0 3px; position: relative; }
+nav button[aria-current], nav button:hover, .tips:hover, .clear, .icon-button:hover, .icon-button[aria-pressed=true] { color: var(--blue); }
+nav button[aria-current] { font-weight: 600; }
+nav button[aria-current]::after {
+  content: ""; position: absolute; bottom: -1px; inset-inline: 0; height: 3px; background: var(--blue);
+  border-radius: 4px 4px 0 0;
+}
+.tips { font-size: 14px; }
+
+.hero {
+  background: linear-gradient(107deg,#f0f6ff 0%, #e9f3ff 47%, #d9eaff 100%);
+  position: relative; isolation: isolate; overflow: hidden; padding: 42px 0 40px;
+  border-bottom: 1px solid #dae6f6;
+}
+.skyline {
+  position: absolute; height: 218px; width: auto; max-width: none; bottom: 40px;
+  right: calc((100% - min(1160px, 88%)) / 2 - 136px); z-index: -1;
+  mask-image: linear-gradient(to right, transparent, black 11%, black 94%, transparent);
+}
+h1 { font-size: clamp(38px, 3.4vw, 48px); letter-spacing: -.052em; font-weight: 680; line-height: 1.15; }
+.hero p { font-size: 17px; color: #50617b; margin-top: 9px; letter-spacing: -.01em; }
+form {
+  background: white; margin-top: 28px; padding: 9px; display: flex; align-items: center;
+  border: 1px solid #d7e2f4; border-radius: 15px; box-shadow: 0 6px 17px #224d970c, 0 2px 4px #224d9709;
+}
+form:focus-within { border-color: #91b5ff; box-shadow: 0 0 0 3px #2664ff12; }
+.search-field { padding: 0 20px 0 13px; gap: 14px; color: #68809e; }
+.search-field input { height: 48px; outline: none; font-size: 16px; min-width: 0; flex: 1; color: var(--ink); }
+input::placeholder { color: #74839a; opacity: 1; }
+kbd { display: inline-grid; place-items: center; width: 24px; height: 25px; color: #7a8ba3; background: #f8fafc; border: 1px solid var(--border); border-radius: 5px; font-family: inherit; font-size: 14px; }
+.search-field:focus-within kbd { visibility: hidden; }
+.select-box {
+  display: flex; position: relative; gap: 9px; align-items: center;
+  color: #25344c; font-size: 15px; font-weight: 500; white-space: nowrap;
+}
+.select-box > svg { color: var(--muted); }
+.select-box > svg:last-of-type { margin-left: auto; }
+.select-box select { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; color: var(--ink); }
+.select-box:hover, .select-box.selected, .selected svg { color: var(--blue); }
+.select-box:focus-within { outline: 2px solid #a4c3ff; outline-offset: 2px; }
+form .select-box { min-width: 176px; height: 30px; padding-inline: 22px; border-left: 1px solid var(--border); }
+form .select-box + .select-box { min-width: 190px; margin-right: 4px; }
+form .select-box span { margin-right: 9px; }
+.primary {
+  color: white; background: var(--blue); padding: 0 26px; height: 48px; border-radius: 9px;
+  font-size: 16px; font-weight: 600; box-shadow: inset 0 1px 2px #ffffff29, 0 2px 3px #003dc216;
+}
+form .primary { min-width: 132px; }
+.primary:hover { background: #1148d3; }
+
+.results { padding: 31px 0 48px; }
+.toolbar { margin-bottom: 18px; min-height: 38px; }
+.toolbar h2 { font-size: 22px; font-weight: 650; letter-spacing: -.035em; }
+.count { color: #215cdf; font-size: 13px; font-weight: 600; background: #e6efff; line-height: 24px; border-radius: 20px; padding: 0 10px; letter-spacing: 0; }
+nav .count { font-size: 12px; line-height: 20px; padding: 0 7px; }
+.clear { font-size: 14px; font-weight: 500; }
+.clear:hover { text-decoration: underline; }
+.tools .select-box, .layout-buttons {
+  border: 1px solid #dbe2ed; height: 38px; border-radius: 9px; background: white;
+  font-size: 14px; box-shadow: 0 1px 2px #17284605;
+}
+.tools .select-box { padding: 0 12px; gap: 10px; }
+.layout-buttons { padding: 3px; }
+.layout-buttons button { width: 35px; display: grid; place-items: center; color: #62728b; border-radius: 6px; }
+.layout-buttons button:hover { color: var(--blue); }
+.layout-buttons button[aria-pressed=true] { color: var(--blue); background: #e8f0ff; }
+.table-box, .cards li, .empty { background: white; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: 0 2px 4px #0d316004; }
+.table-heading, .result { display: grid; grid-template-columns: var(--columns); align-items: center; padding-inline: 24px; }
+.table-heading {
+  background: #f3f6fb; height: 46px; font-size: 13px; font-weight: 550; color: #516079;
+}
+.result { border-top: 1px solid #e4e9f1; position: relative; min-height: 83px; padding-block: 16px; color: #3b4b64; font-size: 14.5px; }
+.result:hover, .result:focus-within { background: #f9fbff; }
+.company-cell { padding-right: 20px; }
+.company-link { font-size: 16px; line-height: 1.4; letter-spacing: -.016em; color: var(--ink); }
+.company-link::after { content: ""; position: absolute; inset: 0; }
+.result:hover .company-link, .company-link:focus-visible { color: #1c54d6; }
+.cin { color: #697991; font-size: 13px; letter-spacing: .025em; margin-top: 3px; }
+.mark { width: 44px; height: 44px; }
+.badge {
+  display: inline-flex; align-items: center; gap: 7px; width: fit-content; line-height: 26px;
+  border-radius: 20px; font-size: 12.5px; font-weight: 550; padding: 0 11px; white-space: nowrap;
+}
+.badge::before { content: ""; height: 7px; width: 7px; border-radius: 50%; }
+.actions { gap: 17px; color: #798ba4; }
+.icon-button { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 7px; flex-shrink: 0; }
+.icon-button:hover { background: #eaf1ff; }
+.detail-arrow { pointer-events: none; }
+.pagination { padding: 22px 0; color: var(--muted); font-size: 14px; }
+.pagination button { display: grid; place-items: center; border-radius: 7px; width: 33px; height: 33px; }
+.pagination button:enabled:hover { background: #eaf1ff; }
+.pagination button[aria-current] { color: white; background: var(--blue) !important; }
+.pagination span { padding-inline: 6px; }
+.empty { padding: 62px 24px; }
+dialog { margin: auto; width: min(470px, 92vw); border-radius: 20px; color: var(--ink); box-shadow: 0 12px 55px #11203933; }
+dialog::backdrop { background: #11213b66; backdrop-filter: blur(3px); }
+dt { color: var(--muted); font-size: 13px; margin-bottom: 3px; }
+dd { font-weight: 550; }
+.cards ul { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0,1fr)); }
+
+@media (max-width: 1160px) {
+  .wrap { width: 92%; }
+  .skyline { right: -225px; }
+  form .select-box, form .select-box + .select-box { min-width: auto; padding-inline: 15px; }
+  form .primary { min-width: 112px; }
+  .table-heading, .result { padding-inline: 17px; }
+  .cards ul { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  :root { --columns: minmax(0, 1fr) 14% 15% 18% 57px; }
+  .actions { gap: 5px; }
+}
+@media (max-width: 980px) {
+  .skyline { height: 193px; bottom: 49px; right: -235px; }
+  .search-field { gap: 9px; padding-inline: 8px; }
+  .search-field input { font-size: 14px; }
+  .search-field kbd, form .select-box svg:first-child { display: none; }
+  form .select-box { font-size: 14px; }
+  form .select-box span { margin-right: 0; }
+  .badge { font-size: 12px; padding-inline: 8px; gap: 5px; }
+  .result { font-size: 13px; }
+  .company-link { font-size: 15px; }
+  .company-cell { gap: 11px; padding-right: 12px; }
+  .mark { width: 38px; height: 38px; }
+  .mark svg { width: 23px; }
+}
+
+.cards .result {
+  grid-template-columns: auto 1fr; align-content: start; gap: 16px 12px; padding: 22px; font-size: 14px;
+}
+.cards .company-cell { grid-column: 1/-1; padding-right: 22px; align-items: flex-start; min-height: 76px; }
+.cards .actions { position: absolute; top: 14px; right: 8px; }
+.cards .detail-arrow { display: none; }
+.cards time::before { content: "·"; padding-right: 12px; }
+.cards .badge { grid-column: 1/-1; }
+
+@media (max-width: 800px) {
+  header { height: 62px; }
+  nav { margin-left: 36px; gap: 18px; }
+  .brand { font-size: 23px; }
+  .brand svg { width: 32px; }
+  .hero { padding-block: 30px; }
+  .skyline { height: 147px; bottom: 138px; right: -170px; opacity: .8; }
+  h1 { font-size: 35px; }
+  .hero p { font-size: 15px; }
+  form { display: grid; grid-template-columns: 1fr 1fr auto; row-gap: 9px; margin-top: 20px; }
+  .search-field { grid-column: 1/-1; border-bottom: 1px solid var(--border); padding-bottom: 5px; }
+  .search-field input { font-size: 16px; }
+  form .select-box { border: none; padding-inline: 9px; }
+  form .select-box + .select-box { border-left: 1px solid var(--border); }
+  form .primary { height: 42px; font-size: 15px; }
+  form .select-box svg:first-child { display: block; }
+  .table-heading { display: none; }
+  .result { grid-template-columns: auto 1fr auto; gap: 9px; padding: 18px; font-size: 14px; }
+  .table-box li:first-child { border: none; }
+  .company-cell { grid-column: 1/-1; padding-right: 26px; align-items: flex-start; }
+  .company-link { font-size: 16px; }
+  .place { padding-left: 49px; }
+  time::before { content: "·"; padding-right: 9px; }
+  .actions { position: absolute; right: 10px; top: 11px; }
+  .actions .detail-arrow { display: none; }
+  .cards .place { padding-left: 0; }
+  .cards ul { grid-template-columns: 1fr; }
+  .cards .company-cell { min-height: auto; }
+  .results { padding-top: 22px; }
+  .toolbar { margin-bottom: 14px; }
+}
+@media (max-width: 600px) {
+  .wrap { width: calc(100% - 32px); }
+  .brand { font-size: 21px; gap: 3px; }
+  .brand svg { width: 29px; }
+  nav { gap: 14px; margin-inline: auto; }
+  nav button { font-size: 14px; gap: 4px; padding: 0; }
+  nav svg, .tips span { display: none; }
+  .tips { margin-left: 0; }
+  .hero { padding-top: 26px; padding-bottom: 20px; }
+  h1 { font-size: 31px; }
+  .hero p { max-width: 240px; margin-top: 6px; font-size: 14px; }
+  .skyline { height: 98px; right: -93px; bottom: 136px; mask-image: linear-gradient(to right, transparent 48%, black 66%); }
+  form { margin-top: 14px; padding: 7px; border-radius: 12px; grid-template-columns: minmax(0,1fr) minmax(0,1.08fr) auto; gap: 7px 0; }
+  .search-field { padding-inline: 6px; gap: 8px; }
+  .search-field svg { width: 19px; }
+  .search-field input { height: 42px; }
+  .search-field input::placeholder { font-size: 14px; }
+  form .select-box, form .select-box + .select-box { padding-inline: 6px; font-size: 13px; gap: 2px; }
+  form .select-box span { overflow: hidden; text-overflow: ellipsis; }
+  form .select-box.selected span { white-space: normal; line-height: 1.15; font-size: 12px; }
+  form .select-box svg:first-child, .layout-buttons { display: none; }
+  form .primary { min-width: auto; padding-inline: 14px; height: 39px; font-size: 14px; }
+  .toolbar { gap: 8px; }
+  .toolbar h2 { font-size: 18px; gap: 6px; }
+  .toolbar > div:first-child { gap: 7px; }
+  .count { padding: 0 7px; font-size: 12px; line-height: 22px; }
+  .tools .select-box { font-size: 13px; padding-inline: 8px; gap: 6px; height: 34px; }
+  .clear { font-size: 12px; }
+  .result { padding: 16px 13px; grid-template-columns: auto 1fr; gap: 7px 9px; font-size: 13px; }
+  .company-link { font-size: 15px; }
+  .cin { font-size: 12px; }
+  .actions { right: 4px; top: 10px; }
+  .badge { grid-column: 1/-1; margin-left: 49px; line-height: 23px; }
+  dialog .badge, .cards .badge { margin-left: 0; }
+  .pagination { justify-content: center; }
+}
+
+@media (max-width: 370px) {
+  .skyline { right: -118px; }
+  .tools .select-box > svg:first-child { display: none; }
+  form .select-box, form .select-box + .select-box { padding-inline: 3px; font-size: 12px; }
+  form .select-box.selected span { font-size: 11px; }
+  form .primary { padding-inline: 10px; }
+  .search-field input::placeholder { font-size: 13px; }
+  .toolbar h2 { font-size: 17px; }
+}
