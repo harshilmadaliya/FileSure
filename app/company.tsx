@@ -37,50 +37,32 @@ const statusColors: Record<string, string> = {
   "Under Liquidation": "bg-[#fff3d9] text-[#945700] before:bg-[#ee9b11]",
 };
 
-export function Status({ value }: { value: string }) {
+function Status({ value }: { value: string }) {
   return <span className={`badge ${statusColors[value]}`}>{value}</span>;
 }
 
-export const date = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
-export const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
-
-export function Cin({ number }: { number: string }) {
-  return <>{number.slice(0, -6)}<strong className="font-semibold text-slate-700">{number.slice(-6)}</strong></>;
-}
+const date = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 
 type SaveProps = { saved: boolean; onSave: () => void };
 
-type ResultProps = SaveProps & {
-  match: Match;
-  onOpen: () => void;
-  selected: boolean;
-  full: boolean;
-  onCompare: () => void;
-};
-
-export function CompanyResult({ match, onOpen, saved, onSave, selected, full, onCompare }: ResultProps) {
+export function CompanyResult({ match, onOpen, saved, onSave }: SaveProps & { match: Match; onOpen: () => void }) {
   const { company, former, similarNumber } = match;
-  return <li className={selected ? "result comparing" : "result"}>
+  return <li className="result">
     <div className="company-cell flex min-w-0 items-center gap-4">
       <Mark name={company.name}/>
       <div className="min-w-0">
         <button className="company-link text-left font-semibold" onClick={onOpen}>
           {company.name}<span className="sr-only">, {company.company_number}</span>
         </button>
-        <p className="cin"><Cin number={company.company_number}/></p>
+        <p className="cin">{company.company_number}</p>
         {similarNumber && <p className="mt-1 text-[13px] text-blue-700">Similar CIN</p>}
         {company.old_name && <p className={`mt-1 text-[13px] ${former ? "text-blue-700" : "text-slate-500"}`}>Formerly {company.old_name}</p>}
       </div>
     </div>
     <span className="place">{company.state}</span>
     <time dateTime={company.incorporated}>{date.format(new Date(company.incorporated))}</time>
-    <span className="capital"><span>Paid-up capital </span>{money.format(company.paid_up_capital_inr)}</span>
     <Status value={company.status}/>
-    <label className="compare-option" title={full && !selected ? "Remove a company to compare another" : "Compare companies"}>
-      <input type="checkbox" checked={selected} disabled={full && !selected} onChange={onCompare}
-        aria-label={`Compare ${company.name}, ${company.company_number}`}/>
-      <span>Compare</span>
-    </label>
     <div className="actions flex items-center justify-end">
       <button className="icon-button relative" aria-label={`${saved ? "Unsave" : "Save"} ${company.name}`} title={saved ? "Remove from saved" : "Save company"} aria-pressed={saved} onClick={onSave}>
         <Bookmark size={19} fill={saved ? "currentColor" : "none"}/>
