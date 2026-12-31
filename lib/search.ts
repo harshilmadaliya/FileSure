@@ -99,8 +99,96 @@ export type Match = {
   score: number;
   former: boolean;
   similarNumber: boolean;
+  byNumber?: boolean;
+  suggestion?: boolean;
   differences?: number[];
 };
+
+export function matchedValue(match: Match) {
+  const { company, byNumber, former } = match;
+  return byNumber ? company.company_number : former ? company.old_name : company.name;
+}
+
+// Local alignment rewards runs of correct letters and allows small gaps.
+// Trace back only matching characters, so a misspelling never colors an unrelated letter.
+function align(term: string, word: string) {
+  // Pvt and Ltd can be entered or displayed in their expanded form.
+  if (term === word || words(term) === words(word)) {
+    const hits = term.length < word.length
+      ? Array.from(term, letter => word.indexOf(letter))
+      : Array.from(word, (_, i) => i);
+    return { score: term.length * 4 + 1, hits };
+  }
+  const width = word.length + 1;
+  const scores = new Int16Array((term.length + 1) * width);
+  let best = 0;
+  for (let i = 1; i <= term.length; i++) {
+    for (let j = 1; j <= word.length; j++) {
+      const cell = i * width + j;
+      const diagonal = scores[cell - width - 1] + (term[i - 1] === word[j - 1] ? 4 : -2);
+      scores[cell] = Math.max(0, diagonal, scores[cell - width] - 2, scores[cell - 1] - 2);
+      if (scores[cell] > scores[best]) best = cell;
+    }
+  }
+  const hits: number[] = [];
+  for (let cell = best; scores[cell] > 0;) {
+    const j = cell % width - 1;
+    const i = Math.floor(cell / width) - 1;
+    if (term[i] === word[j] && scores[cell] === scores[cell - width - 1] + 4) {
+      hits.push(j);
+      cell -= width + 1;
+    } else if (scores[cell] === scores[cell - width] - 2) {
+      cell -= width;
+    } else if (scores[cell] === scores[cell - 1] - 2) {
+      cell--;
+    } else {
+      cell -= width + 1;
+    }
+  }
+  return { score: scores[best] + Number(hits.at(-1) === 0), hits };
+}
+
+// Use the same alignment for ranking suggestions and for painting the visible text.
+export function characterMatcher(query: string, byNumber = false) {
+  const tokens = query.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+  const compact = byNumber ? tokens.join("").replace(/^cin/, "") : tokens.join("");
+  const cache = new Map<string, ReturnType<typeof align>>();
+  return (value: string) => {
+    const hits = new Set<number>();
+    const parts = [...value.toLowerCase().matchAll(/[a-z0-9]+/g)];
+    const joined = parts.map(p => p[0]).join("");
+    const start = joined.indexOf(compact);
+    if (start !== -1) {
+      let index = 0;
+      for (const part of parts) {
+        for (let j = 0; j < part[0].length; j++, index++) {
+          if (index >= start && index < start + compact.length) hits.add(part.index + j);
+        }
+      }
+      return { hits, score: compact.length * 4 + Number(start === 0) };
+    }
+    let score = 0;
+    for (const term of byNumber ? [compact] : tokens) {
+      let best = { score: 0, hits: [] as number[] };
+      let offset = 0;
+      for (const part of parts) {
+        const key = term + ":" + part[0];
+        let result = cache.get(key);
+        if (!result) {
+          result = align(term, part[0]);
+          cache.set(key, result);
+        }
+        if (result.score > best.score) {
+          best = result;
+          offset = part.index;
+        }
+      }
+      score += best.score + Number(best.score > 0 && offset === 0);
+      best.hits.forEach(i => hits.add(offset + i));
+    }
+    return { hits, score };
+  };
+}
 
 // Compare the names that matched, including former names, before pagination.
 function highlightDifferences(matches: Match[]) {
@@ -137,20 +225,38 @@ export function searchCompanies(
   state = "",
   status = "",
   sort: Sort = "Relevance",
+  mode: "typing" | "submitted" = "submitted",
 ): Match[] {
   const text = words(query);
-  if (query.trim() && !text) return [];
+  const invalid = Boolean(query.trim() && !text);
+  if (invalid && mode === "submitted") return [];
   const compact = text.replaceAll(" ", "").replace(/^cin(?=.*\d)/, "");
-  const byNumber = /\d.*\d/.test(compact) || /^\d$/.test(compact) || /^(ptc|plc)$/.test(compact);
+  const byNumber = (/\d.*\d/.test(compact) && !/^[a-z]{5}/.test(compact))
+    || /^[ul]?\d$/.test(compact) || /^(ptc|plc)$/.test(compact);
   const nameScore = nameMatcher(text);
   const results: Match[] = [];
-  for (const entry of index) {
+  const eligible = index.filter(({ company }) =>
+    (!state || company.state === state) && (!status || company.status === status));
+  for (const entry of invalid ? [] : eligible) {
     const { company } = entry;
-    if ((state && company.state !== state) || (status && company.status !== status)) continue;
     const current = !text ? 1 : byNumber ? numberScore(entry.number, compact) : nameScore(entry.current);
     const old = !text || byNumber ? 0 : nameScore(entry.former);
     const score = Math.max(current, old);
-    if (score) results.push({ company, score, former: old > current, similarNumber: byNumber && score < 90 });
+    if (score) results.push({ company, score, former: old > current, byNumber, similarNumber: byNumber && score < 90 });
+  }
+  // Loose guesses are useful while editing, but are never submitted as results.
+  if (!results.length && mode === "typing" && query.trim()) {
+    const match = characterMatcher(query, byNumber);
+    const guesses = eligible.map(({ company }) => {
+      const current = match(byNumber ? company.company_number : company.name).score;
+      const old = !byNumber && company.old_name ? match(company.old_name).score : 0;
+      return {
+        company, score: Math.max(current, old), former: old > current,
+        byNumber, similarNumber: byNumber, suggestion: true,
+      };
+    });
+    return guesses.sort((a, b) => b.score - a.score || Number(a.former) - Number(b.former)
+      || b.company.incorporated.localeCompare(a.company.incorporated)).slice(0, 5);
   }
   if (!byNumber && results.length > 1 && text.split(" ").some(t => t && !suffixes.has(t))) {
     highlightDifferences(results);

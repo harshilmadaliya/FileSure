@@ -8,6 +8,7 @@ import {
 import type { Company } from "../lib/companies";
 import { indexCompanies, searchCompanies, type Sort } from "../lib/search";
 import { CompanyDetails, CompanyResult } from "./company";
+import SearchField from "./search-field";
 import Skyline from "./skyline";
 
 const pageSize = 12;
@@ -45,6 +46,7 @@ export default function Directory({ companies }: { companies: Company[] }) {
   const states = useMemo(() => [...new Set(companies.map(c => c.state))].sort(), [companies]);
   const statuses = useMemo(() => [...new Set(companies.map(c => c.status))].sort(), [companies]);
   const [query, setQuery] = useState("");
+  const [submitted, setSubmitted] = useState(false);
   const [state, setState] = useState("");
   const [status, setStatus] = useState("");
   const [sort, setSort] = useState<Sort>("Relevance");
@@ -77,9 +79,19 @@ export default function Directory({ companies }: { companies: Company[] }) {
     try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* Session only. */ }
   }
   function updateQuery(value: string) {
+    setSubmitted(false);
     setPage(1);
     setQuery(value);
     if (!value.trim()) setSort("Relevance");
+  }
+  function submitSearch(completion?: string) {
+    if (completion) {
+      setQuery(completion);
+      setSort("Relevance");
+    }
+    setSubmitted(true);
+    input.current?.blur();
+    goToPage(1);
   }
   function reset() {
     updateQuery("");
@@ -99,13 +111,14 @@ export default function Directory({ companies }: { companies: Company[] }) {
   const filtered = Boolean(query.trim() || state || status);
   const matches = useMemo(() => {
     const source = savedOnly ? index.filter(entry => saved.includes(entry.company.company_number)) : index;
-    return searchCompanies(source, query, state, status, sort);
-  }, [index, query, state, status, sort, saved, savedOnly]);
+    return searchCompanies(source, query, state, status, sort, submitted ? "submitted" : "typing");
+  }, [index, query, state, status, sort, saved, savedOnly, submitted]);
   const pages = Math.ceil(matches.length / pageSize);
   const current = Math.min(page, pages || 1);
   const start = (current - 1) * pageSize;
   const noSaved = savedOnly && !saved.length;
-  const heading = filtered ? "Search results" : savedOnly ? "Saved companies" : "All companies";
+  const suggesting = matches[0]?.suggestion;
+  const heading = suggesting ? "Closest suggestions" : filtered ? "Search results" : savedOnly ? "Saved companies" : "All companies";
 
   return <>
     <header>
@@ -130,14 +143,8 @@ export default function Directory({ companies }: { companies: Company[] }) {
         <div className="wrap relative">
           <h1>{savedOnly ? "Saved companies" : "Find a company"}</h1>
           <p>{savedOnly ? "Companies you’ve bookmarked on this device." : `Search ${companies.length.toLocaleString("en-IN")} Indian companies.`}</p>
-          <form role="search" onSubmit={e => { e.preventDefault(); goToPage(1); }}>
-            <div className="search-field flex min-w-0 flex-1 items-center">
-              <Search size={23} className="shrink-0"/>
-              <input ref={input} value={query} onChange={e => updateQuery(e.target.value)}
-                placeholder="Company name, former name, or CIN" aria-label="Company name, former name, or company number (CIN)"
-                autoComplete="off" maxLength={120} spellCheck={false} onKeyDown={e => { if (e.key === "Escape") updateQuery(""); }}/>
-              {query ? <button className="icon-button" type="button" aria-label="Clear search" onClick={() => {updateQuery(""); input.current?.focus();}}><X size={18}/></button> : <kbd>/</kbd>}
-            </div>
+          <form role="search" onSubmit={e => { e.preventDefault(); submitSearch(); }}>
+            <SearchField input={input} query={query} matches={matches} onChange={updateQuery} onChoose={submitSearch}/>
             <Select label="State" value={state} options={states} all="All states" change={v => {setState(v); setPage(1);}}><MapPin size={18}/></Select>
             <Select label="Status" value={status} options={statuses} all="All statuses" change={v => {setStatus(v); setPage(1);}}><CircleDot size={18}/></Select>
             <button type="submit" className="primary">Search</button>
@@ -152,11 +159,11 @@ export default function Directory({ companies }: { companies: Company[] }) {
             {filtered && <button onClick={reset} className="clear">Clear all</button>}
           </div>
           {matches.length > 0 && <div className="tools flex items-center gap-3">
-            <Select label="Sort by" options={query.trim() ? ["Relevance", ...sorts] : sorts}
+            {!suggesting && <Select label="Sort by" options={query.trim() ? ["Relevance", ...sorts] : sorts}
               value={sort === "Relevance" && !query.trim() ? "Newest first" : sort}
               change={v => {setSort(v as Sort); setPage(1);}}>
               <ArrowDownWideNarrow size={17}/>
-            </Select>
+            </Select>}
             <div className="layout-buttons flex">
               <button aria-label="List view" aria-pressed={!grid} onClick={() => setGrid(false)}><List size={19}/></button>
               <button aria-label="Grid view" aria-pressed={grid} onClick={() => setGrid(true)}><LayoutGrid size={18}/></button>
@@ -172,7 +179,7 @@ export default function Directory({ companies }: { companies: Company[] }) {
             <ul>
               {matches.slice(start, start + pageSize).map(match => {
                 const id = match.company.company_number;
-                return <CompanyResult key={id} match={match} saved={saved.includes(id)}
+                return <CompanyResult key={id} match={match} query={query} saved={saved.includes(id)}
                   onSave={() => toggleSaved(id)} onOpen={() => setModal(match.company)}/>;
               })}
             </ul>
@@ -192,7 +199,8 @@ export default function Directory({ companies }: { companies: Company[] }) {
           </div>
         </> : <div className="empty flex flex-col items-center text-center">
           <div className="mb-4 rounded-full bg-blue-50 p-4 text-blue-600">{noSaved ? <Bookmark size={28}/> : <SearchX size={30}/>}</div>
-          <h3 className="text-xl font-semibold">{noSaved ? "No saved companies yet" : "No companies found"}</h3>
+          <h3 className="text-xl font-semibold">{noSaved ? "No saved companies yet" :
+            !submitted ? "Try different filters" : "No companies found"}</h3>
           <p className="mt-2 max-w-md text-[15px] text-slate-600">{noSaved ? "Select the bookmark beside a company to save it here." :
             "Check the spelling or company number, try fewer words, or remove the state and status filters."}</p>
           <button className="primary mt-6" onClick={() => { if(noSaved) setSavedOnly(false); reset(); input.current?.focus(); }}>{noSaved ? "Browse companies" : "Clear search and filters"}</button>

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { readCompanies } from "../lib/companies.ts";
-import { indexCompanies, searchCompanies } from "../lib/search.ts";
+import { characterMatcher, indexCompanies, matchedValue, searchCompanies } from "../lib/search.ts";
 
 const companies = readCompanies(readFileSync(new URL("../companies.csv", import.meta.url), "utf8"));
 const search = searchCompanies.bind(null, indexCompanies(companies));
@@ -72,5 +72,41 @@ test("leaves browsing, CIN searches, identical names and single matches unmarked
     search("Kaveriya Trading", "Karnataka")]) {
     assert.ok(matches.length > 0);
     assert.ok(matches.every(m => !m.differences));
+  }
+});
+
+const typing = (query, state = "", status = "") =>
+  search(query, state, status, "Relevance", "typing");
+
+test("suggests nearby companies until submission and keeps real typo matches", () => {
+  for (const query of ["kax", "kaverzzzz", "zzzzunknown", "!!!"]) {
+    const suggestions = typing(query);
+    assert.ok(suggestions.length > 0 && suggestions.length <= 5);
+    assert.ok(suggestions.every(m => m.suggestion));
+    assert.deepEqual(search(query), []);
+  }
+  assert.match(matchedValue(typing("kaverzzzz")[0]), /^Kaveriya /);
+  assert.equal(matchedValue(typing("Kaveriya trd")[0]), "Kaveriya Trading Private Limited");
+  assert.equal(matchedValue(search("kaverya")[0]), "Kaveriya Electricals Limited");
+  assert.deepEqual(typing("kaverya"), search("kaverya"));
+});
+
+test("suggestions respect state, status and the available directory", () => {
+  const suggestions = typing("kaverzzzz", "Karnataka", "Active");
+  assert.ok(suggestions.length > 0);
+  assert.ok(suggestions.every(({company}) => company.state === "Karnataka" && company.status === "Active"));
+  assert.deepEqual(searchCompanies([], "kaverzzzz", "", "", "Relevance", "typing"), []);
+});
+
+test("highlights matching characters in the name, former name or CIN", () => {
+  for (const [query, expected] of [
+    ["k", "K"], ["KAV", "Kav"], ["kaverya", "Kaverya"], ["Kaverzzzz", "Kaver"],
+    ["Kaveriya Elec", "KaveriyaElec"], ["U5", "U5"], ["CIN: 110412", "110412"],
+    ["Harbuorly Electricals Pvt Ltd", "HarburlyElectricalsPvtLtd"],
+  ]) {
+    const match = typing(query)[0];
+    const value = matchedValue(match);
+    const { hits } = characterMatcher(query, match.byNumber)(value);
+    assert.equal([...value].filter((_, i) => hits.has(i)).join(""), expected, query);
   }
 });

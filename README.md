@@ -19,6 +19,10 @@ Open [localhost:3000](http://localhost:3000). The dev and build scripts use Webp
 
 ## Try a search
 
+Type a few letters for up to five suggestions. Blue highlights show matching characters. Yellow highlights show words that distinguish similar names. Use the arrow keys and Enter to choose a suggestion, or Escape to hide the list.
+
+When the query has no relevant matches, FileSure suggests the closest companies within your filters while you type. Press Enter without selecting a suggestion or click Search to submit the typed query. If nothing matches, the results explain how to refine the search.
+
 | Query | What it demonstrates |
 | --- | --- |
 | `Kaveriya Trading Pvt Ltd` | Several companies share a name. Compare their CINs and states. |
