@@ -40,3 +40,37 @@ test("combines filters, sorting and empty results", () => {
   assert.equal(search("zzzzunknown").length, 0);
   assert.equal(search("!!!").length, 0);
 });
+
+function highlighted(match) {
+  const name = match.former ? match.company.old_name : match.company.name;
+  const tokens = name.match(/[a-z0-9]+/gi);
+  return (match.differences ?? []).map(i => tokens[i]);
+}
+
+test("highlights only distinguishing words while typing a name or a typo", () => {
+  for (const query of ["Kav", "Kaveriya", "kaverya"]) {
+    const matches = search(query);
+    assert.deepEqual(matches.slice(0, 4).map(highlighted), [
+      ["Electricals"], ["Trading"], ["Foods"], ["Logistics"],
+    ]);
+    assert.ok(matches.every(m => highlighted(m).length === 1));
+    assert.deepEqual(highlighted(matches.find(m => m.former)), ["Chemicals"]);
+  }
+  assert.ok(search("foods").every(m => m.differences?.[0] === 0));
+});
+
+test("only highlights a suffix when it distinguishes otherwise matching names", () => {
+  const matches = search("Kaveriya Electricals");
+  assert.deepEqual(matches.map(highlighted), [[], ["Private"], ["Private"]]);
+  const trading = search("Kaveriya Trading");
+  assert.deepEqual(highlighted(trading.find(m => m.company.name.includes("India"))), ["India"]);
+  assert.ok(trading.filter(m => !m.company.name.includes("India")).every(m => !m.differences));
+});
+
+test("leaves browsing, CIN searches, identical names and single matches unmarked", () => {
+  for (const matches of [search(""), search("2024"), search("Kaveriya Logistics"),
+    search("Kaveriya Trading", "Karnataka")]) {
+    assert.ok(matches.length > 0);
+    assert.ok(matches.every(m => !m.differences));
+  }
+});

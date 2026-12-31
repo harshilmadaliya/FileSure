@@ -97,6 +97,10 @@ nav .count { font-size: 12px; line-height: 20px; padding: 0 7px; }
 .company-cell { padding-right: 20px; }
 .company-link { font-size: 16px; line-height: 1.4; letter-spacing: -.016em; color: var(--ink); }
 .company-link::after { content: ""; position: absolute; inset: 0; }
+.company-cell mark {
+  background: #ffebac; color: #593900; border-radius: 4px;
+  box-shadow: 0 0 0 2px #ffebac;
+}
 .result:hover .company-link, .company-link:focus-visible { color: #1c54d6; }
 .cin { color: #697991; font-size: 13px; letter-spacing: .025em; margin-top: 3px; }
 .mark { width: 44px; height: 44px; }

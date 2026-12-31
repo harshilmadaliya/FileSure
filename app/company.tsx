@@ -46,18 +46,29 @@ const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR
 
 type SaveProps = { saved: boolean; onSave: () => void };
 
+function highlightedName(name: string, differences?: number[]) {
+  if (!differences?.length) return name;
+  // Preserve the original spelling, spaces and punctuation around each word.
+  return name.split(/([a-z0-9]+)/i).map((part, i) =>
+    i % 2 === 1 && differences.includes((i - 1) / 2)
+      ? <mark key={i}>{part}</mark>
+      : part);
+}
+
 export function CompanyResult({ match, onOpen, saved, onSave }: SaveProps & { match: Match; onOpen: () => void }) {
-  const { company, former, similarNumber } = match;
+  const { company, former, similarNumber, differences } = match;
   return <li className="result">
     <div className="company-cell flex min-w-0 items-center gap-4">
       <Mark name={company.name}/>
       <div className="min-w-0">
         <button className="company-link text-left font-semibold" onClick={onOpen}>
-          {company.name}<span className="sr-only">, {company.company_number}</span>
+          {former ? company.name : highlightedName(company.name, differences)}<span className="sr-only">, {company.company_number}</span>
         </button>
         <p className="cin">{company.company_number}</p>
         {similarNumber && <p className="mt-1 text-[13px] text-blue-700">Similar CIN</p>}
-        {company.old_name && <p className={`mt-1 text-[13px] ${former ? "text-blue-700" : "text-slate-500"}`}>Formerly {company.old_name}</p>}
+        {company.old_name && <p className={`mt-1 text-[13px] ${former ? "text-blue-700" : "text-slate-500"}`}>
+          Formerly {former ? highlightedName(company.old_name, differences) : company.old_name}
+        </p>}
       </div>
     </div>
     <span className="place">{company.state}</span>

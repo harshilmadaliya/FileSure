@@ -1,5 +1,7 @@
 import type { Company } from "./companies";
 
+const suffixes = new Set(["private", "limited", "india"]);
+
 function words(name: string) {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()
     .replace(/\bpvt\b/g, "private").replace(/\bltd\b/g, "limited");
@@ -49,7 +51,7 @@ function numberScore(number: string, query: string) {
 function nameMatcher(query: string) {
   const compact = query.replaceAll(" ", "");
   const terms = query.split(" ");
-  const core = terms.filter(t => !["private", "limited", "india"].includes(t));
+  const core = terms.filter(t => !suffixes.has(t));
   const required = core.length ? core : terms;
   // The same words appear across many records. Compare each pair once per query.
   const scores = new Map<string, number>();
@@ -92,7 +94,42 @@ function nameMatcher(query: string) {
 }
 
 export type Sort = "Relevance" | "Newest first" | "Oldest first" | "Name A–Z" | "Name Z–A";
-export type Match = { company: Company; score: number; former: boolean; similarNumber: boolean };
+export type Match = {
+  company: Company;
+  score: number;
+  former: boolean;
+  similarNumber: boolean;
+  differences?: number[];
+};
+
+// Compare the names that matched, including former names, before pagination.
+function highlightDifferences(matches: Match[]) {
+  const names = matches.map(({ company, former }) =>
+    words(former ? company.old_name : company.name).split(" "));
+  const groups = new Map<string, { count: number; common: string[] }>();
+  for (const name of names) {
+    for (const word of new Set(name)) {
+      if (suffixes.has(word)) continue;
+      const group = groups.get(word);
+      if (group) {
+        group.count++;
+        group.common = group.common.filter(token => name.includes(token));
+      } else {
+        groups.set(word, { count: 1, common: name });
+      }
+    }
+  }
+
+  names.forEach((name, i) => {
+    // A search can group names by a brand (Kaveriya) or a sector (Foods).
+    const group = name.map(word => groups.get(word))
+      .reduce((best, current) => (current?.count ?? 0) > (best?.count ?? 0) ? current : best);
+    if (!group || group.count < 2) return;
+    const different = name.flatMap((word, index) => group.common.includes(word) ? [] : [index]);
+    const core = different.filter(index => !suffixes.has(name[index]));
+    if (different.length) matches[i].differences = core.length ? core : different;
+  });
+}
 
 export function searchCompanies(
   index: ReturnType<typeof indexCompanies>,
@@ -114,6 +151,9 @@ export function searchCompanies(
     const old = !text || byNumber ? 0 : nameScore(entry.former);
     const score = Math.max(current, old);
     if (score) results.push({ company, score, former: old > current, similarNumber: byNumber && score < 90 });
+  }
+  if (!byNumber && results.length > 1 && text.split(" ").some(t => t && !suffixes.has(t))) {
+    highlightDifferences(results);
   }
   return results.sort((a, b) => {
     if (sort === "Relevance") {
